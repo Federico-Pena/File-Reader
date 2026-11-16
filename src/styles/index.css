@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo";
+@import "@fontsource-variable/literata";
+@import "@fontsource-variable/fraunces";
+
+@custom-variant dark (&:is(.dark *));
+
+@custom-variant picker (&::picker(select));
+@custom-variant picker-icon (&::picker-icon);
+@custom-variant picker-group (& optgroup);
+@custom-variant picker-option (& option);
+@custom-variant picker-checkmark (& option::checkmark);
+
+@theme inline {
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-reader: "Literata", "Iowan Old Style", Georgia, serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: oklab(95.929% 0.00135 0.01415);
+  --foreground: oklab(24.928% 0.00167 0.01008);
+  --card: #fcf9f2;
+  --card-foreground: #24211c;
+  --popover: #fcf9f2;
+  --popover-foreground: #24211c;
+  --primary: #e8a33d;
+  --primary-foreground: #2a1f10;
+  --secondary: #efe7d8;
+  --secondary-foreground: #4a443a;
+  --muted: #efe7d8;
+  --muted-foreground: #6f675b;
+  --accent: #f5e7c9;
+  --accent-foreground: #5a411f;
+  --destructive: #b3422f;
+  --destructive-foreground: #ffffff;
+  --border: #e2d9c9;
+  --input: #d9cebc;
+  --ring: #b9762a;
+  --drop-cap: #b9762a;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: oklab(18.8319% 0.00197 0.00474);
+  --foreground: oklab(92.965% 0.00202 0.01585);
+  --card: #1c1917;
+  --card-foreground: #ede7dc;
+  --popover: #211d19;
+  --popover-foreground: #ede7dc;
+  --primary: #f0b45a;
+  --primary-foreground: #241a0d;
+  --secondary: #26221e;
+  --secondary-foreground: #d8d0c2;
+  --muted: #26221e;
+  --muted-foreground: #a79e90;
+  --accent: #2e2720;
+  --accent-foreground: #f0d9ae;
+  --destructive: #e07a63;
+  --destructive-foreground: #241311;
+  --border: #2a2622;
+  --input: #332e28;
+  --ring: #f0b45a;
+  --drop-cap: #f0b45a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}

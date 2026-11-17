@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, SubmitEvent } from "react";
-import { toast } from "sonner";
 import type { PageRange } from "../types";
 import { DocumentValidation } from "../services/document-validation.service";
 

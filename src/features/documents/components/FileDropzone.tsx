@@ -3,7 +3,6 @@ import { FormField } from "@/app/components/ui/FormField";
 import { CheckCircleIcon, FileTextIcon } from "@/app/components/ui/Icons";
 import { Input } from "@/app/components/ui/Input";
 import { useFileDropzone } from "@/features/documents/hooks/useFileDropzone";
-import { DocumentValidation } from "../services/document-validation.service";
 import type { PageRange } from "../types";
 
 interface FileDropzoneProps {

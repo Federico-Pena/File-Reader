@@ -1,5 +1,5 @@
-import type { Theme } from "@/hooks/useTheme";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import type { Theme } from "@/app/hooks/useTheme";
+import { ThemeToggle } from "@/app/components/ThemeToggle";
 
 interface AppHeaderProps {
   theme: Theme;

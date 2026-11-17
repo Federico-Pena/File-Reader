@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { shouldRecommendEdge } from "@/utils/browser";
+import { shouldRecommendEdge } from "@/app/utils/browser";
 
 const EDGE_TIP_ID = "edge-tip";
 const EDGE_PLAY_STORE_URL =

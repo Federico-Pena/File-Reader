@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { useTheme } from "@/hooks/useTheme";
-import { Toaster } from "@/components/Toaster";
-import { showEdgeTip } from "@/utils/edge-tip";
-import { AppHeader } from "@/components/AppHeader";
+import { useTheme } from "@/app/hooks/useTheme";
+import { showEdgeTip } from "@/app/utils/edge-tip";
+import { AppHeader } from "@/app/components/AppHeader";
+import { Toaster } from "@/app/components/Toaster";
 
 export const Layout = () => {
   const { theme, toggleTheme } = useTheme();

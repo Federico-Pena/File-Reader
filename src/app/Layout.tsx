@@ -1,15 +1,13 @@
 import { useEffect } from "react";
-import { useTheme } from "@/app/hooks/useTheme";
 import { showEdgeTip } from "@/app/utils/edge-tip";
 import { AppHeader } from "@/app/components/AppHeader";
 import { Toaster } from "@/app/components/Toaster";
 import { FileDropzone } from "@/features/documents/components/FileDropzone";
 import type { PageRange } from "@/features/documents/types";
 import { toast } from "sonner";
+import { ThemeContextProvider } from "./context/ThemeContext";
 
 export const Layout = () => {
-  const { theme, toggleTheme } = useTheme();
-
   useEffect(() => {
     showEdgeTip();
   }, []);
@@ -28,16 +26,16 @@ export const Layout = () => {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <AppHeader theme={theme} onToggleTheme={toggleTheme}>
-        {null}
-      </AppHeader>
+    <ThemeContextProvider>
+      <div className="flex min-h-dvh flex-col">
+        <AppHeader>{null}</AppHeader>
 
-      <main className="flex flex-1 flex-col">
-        <FileDropzone onSubmit={handleFile} loading={false} />
-      </main>
+        <main className="flex flex-1 flex-col">
+          <FileDropzone onSubmit={handleFile} loading={false} />
+        </main>
 
-      <Toaster theme={theme} />
-    </div>
+        <Toaster />
+      </div>
+    </ThemeContextProvider>
   );
 };

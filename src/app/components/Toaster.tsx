@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Toaster as SonnerToaster } from "sonner";
-import type { Theme } from "../hooks/useTheme";
 import { AlertCircleIcon, CheckCircleIcon } from "./ui/Icons";
+import { useThemeContext } from "../context/ThemeContext";
 
 const toasterStyle = {
   "--normal-bg": "var(--popover)",
@@ -14,11 +14,9 @@ const toasterStyle = {
   "--toast-close-button-transform": "translate(35%, -35%)",
 } as CSSProperties;
 
-interface ToasterProps {
-  theme: Theme;
-}
+export function Toaster() {
+  const { theme } = useThemeContext();
 
-export function Toaster({ theme }: ToasterProps) {
   return (
     <SonnerToaster
       theme={theme}
@@ -31,8 +29,7 @@ export function Toaster({ theme }: ToasterProps) {
       toastOptions={{
         duration: 4500,
         classNames: {
-          toast:
-            "shadow-[0_24px_60px_-24px_rgb(0_0_0/0.35)]! text-[13px]!",
+          toast: "shadow-[0_24px_60px_-24px_rgb(0_0_0/0.35)]! text-[13px]!",
           title: "text-[13px]! font-semibold! leading-snug!",
           description: "text-[12.5px]! leading-relaxed! text-muted-foreground!",
           closeButton:

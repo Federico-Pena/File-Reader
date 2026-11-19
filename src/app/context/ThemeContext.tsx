@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
-export type Theme = "light" | "dark";
+type Theme = "light" | "dark";
 
 function getInitialTheme(): Theme {
   if (typeof window === "undefined") return "light";
@@ -17,7 +17,14 @@ function getInitialTheme(): Theme {
     : "light";
 }
 
-export function useTheme() {
+const initialState = {
+  theme: getInitialTheme(),
+  toggleTheme: () => {},
+};
+
+const ThemeContext = createContext(initialState);
+
+const ThemeContextProvider = ({ children }: { children: React.ReactNode }) => {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
   useEffect(() => {
@@ -41,5 +48,18 @@ export function useTheme() {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
   };
 
-  return { theme, toggleTheme };
-}
+  return (
+    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+};
+
+const useThemeContext = () => {
+  const context = useContext(ThemeContext);
+  if (!context)
+    throw new Error("useTheme must be used within a ThemeContext provider");
+  return context;
+};
+
+export { ThemeContextProvider, useThemeContext };

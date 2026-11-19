@@ -1,17 +1,13 @@
-import type { Theme } from "@/app/hooks/useTheme";
 import { ThemeToggle } from "@/app/components/ThemeToggle";
+import { useThemeContext } from "@/app/context/ThemeContext";
 
 interface AppHeaderProps {
-  theme: Theme;
-  onToggleTheme: () => void;
   children: React.ReactNode | null;
 }
 
-export const AppHeader = ({
-  theme,
-  onToggleTheme,
-  children,
-}: AppHeaderProps) => {
+export const AppHeader = ({ children }: AppHeaderProps) => {
+  const { theme, toggleTheme } = useThemeContext();
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6">
@@ -24,7 +20,7 @@ export const AppHeader = ({
             </span>
           )}
         </div>
-        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+        <ThemeToggle theme={theme} onToggle={toggleTheme} />
       </div>
     </header>
   );

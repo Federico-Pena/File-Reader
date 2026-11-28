@@ -3,12 +3,7 @@ import { FormField } from "@/app/components/ui/FormField";
 import { CheckCircleIcon, FileTextIcon } from "@/app/components/ui/Icons";
 import { Input } from "@/app/components/ui/Input";
 import { useFileDropzone } from "@/features/documents/hooks/useFileDropzone";
-import type { PageRange } from "../types";
-
-interface FileDropzoneProps {
-  onSubmit: (file: File, pageRange: PageRange) => void;
-  loading?: boolean;
-}
+import type { FileDropzoneProps } from "../types";
 
 export function FileDropzone({ onSubmit, loading = false }: FileDropzoneProps) {
   const {

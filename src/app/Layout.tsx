@@ -3,7 +3,7 @@ import { showEdgeTip } from "@/app/utils/edge-tip";
 import { AppHeader } from "@/app/components/AppHeader";
 import { Toaster } from "@/app/components/Toaster";
 import { FileDropzone } from "@/features/documents/components/FileDropzone";
-import type { PageRange } from "@/features/documents/types";
+import type { FileDropzoneProps, PageRange } from "@/features/documents/types";
 import { toast } from "sonner";
 import { ThemeContextProvider } from "./context/ThemeContext";
 
@@ -12,9 +12,13 @@ export const Layout = () => {
     showEdgeTip();
   }, []);
 
-  const handleFile = async (file: File, pageRange: PageRange) => {
+  const handleFile: FileDropzoneProps["onSubmit"] = async (
+    file,
+    pageRange,
+    format,
+  ) => {
     try {
-      console.log(file, pageRange);
+      console.log(file, pageRange, format);
     } catch (error) {
       console.log(error);
 

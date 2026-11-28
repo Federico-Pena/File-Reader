@@ -1,12 +1,7 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, SubmitEvent } from "react";
-import type { PageRange } from "../types";
 import { DocumentValidation } from "../services/document-validation.service";
-
-interface UseFileDropzoneProps {
-  onSubmit: (file: File, pageRange: PageRange) => void;
-  loading?: boolean;
-}
+import type { FileDropzoneProps } from "../types";
 
 interface FileDropzoneErrors {
   from?: string;
@@ -17,7 +12,7 @@ interface FileDropzoneErrors {
 export function useFileDropzone({
   onSubmit,
   loading = false,
-}: UseFileDropzoneProps) {
+}: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<FileDropzoneErrors | null>(null);
@@ -25,9 +20,11 @@ export function useFileDropzone({
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("");
 
-  const isPDF = file
-    ? DocumentValidation.detectFormat(file.name) === "pdf"
-    : false;
+  const format = useMemo(
+    () => (file ? DocumentValidation.detectFormat(file.name) : undefined),
+    [file],
+  );
+
   const supportedFormats = DocumentValidation.SUPPORTED_FORMATS_LABEL;
   const acceptedTypes = DocumentValidation.ACCEPTED_FILE_TYPES;
 
@@ -65,12 +62,12 @@ export function useFileDropzone({
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!file || loading) return;
+    if (!file || !format || loading) return;
 
     const start = Number(from);
     const end = to.trim() === "" ? undefined : Number(to);
 
-    if (isPDF) {
+    if (format === "pdf") {
       if (!Number.isInteger(start) || start < 1) {
         setErrors((prev) => ({
           ...prev,
@@ -92,12 +89,12 @@ export function useFileDropzone({
       to: undefined,
       from: undefined,
     }));
-    onSubmit(file, { from: start, to: end });
+    onSubmit(file, { from: start, to: end }, format);
   };
 
   return {
     file,
-    isPDF,
+    isPDF: format === "pdf",
     errors,
     dragging,
     inputRef,

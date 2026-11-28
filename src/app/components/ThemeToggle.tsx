@@ -1,4 +1,4 @@
-import type { Theme } from "../hooks/useTheme";
+import type { Theme } from "../context/ThemeContext";
 import { MoonIcon, SunIcon } from "./ui/Icons";
 
 interface ThemeToggleProps {

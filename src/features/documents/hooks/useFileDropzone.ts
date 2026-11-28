@@ -25,7 +25,9 @@ export function useFileDropzone({
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState("");
 
-  const isPDF = file ? DocumentValidation.detectFormat(file) === "PDF" : false;
+  const isPDF = file
+    ? DocumentValidation.detectFormat(file.name) === "pdf"
+    : false;
   const supportedFormats = DocumentValidation.SUPPORTED_FORMATS_LABEL;
   const acceptedTypes = DocumentValidation.ACCEPTED_FILE_TYPES;
 
@@ -35,7 +37,7 @@ export function useFileDropzone({
     const selectedFile = files?.[0];
     if (!selectedFile) return;
 
-    if (!DocumentValidation.isSupportedFile(selectedFile)) {
+    if (!DocumentValidation.isSupportedFile(selectedFile.name)) {
       setErrors((prev) => ({
         ...prev,
         inputFile: "Formato no soportado",

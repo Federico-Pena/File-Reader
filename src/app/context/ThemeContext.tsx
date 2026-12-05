@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { AppError } from "../errors/app-error";
 
 export type Theme = "light" | "dark";
 
@@ -58,7 +59,7 @@ const ThemeContextProvider = ({ children }: { children: React.ReactNode }) => {
 const useThemeContext = () => {
   const context = useContext(ThemeContext);
   if (!context)
-    throw new Error("useTheme must be used within a ThemeContext provider");
+    throw new AppError("useTheme must be used within a ThemeContext provider");
   return context;
 };
 

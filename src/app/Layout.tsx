@@ -3,30 +3,25 @@ import { showEdgeTip } from "@/app/utils/edge-tip";
 import { AppHeader } from "@/app/components/AppHeader";
 import { Toaster } from "@/app/components/Toaster";
 import { FileDropzone } from "@/features/documents/components/FileDropzone";
-import type { FileDropzoneProps, PageRange } from "@/features/documents/types";
-import { toast } from "sonner";
+import { useDocumentExtractor } from "@/features/documents/hooks/useDocumentExtractor";
+import type { FileDropzoneProps } from "@/features/documents/types";
 import { ThemeContextProvider } from "./context/ThemeContext";
+import { logger } from "./utils/logger";
 
 export const Layout = () => {
   useEffect(() => {
     showEdgeTip();
   }, []);
 
+  const { extract, isProcessing } = useDocumentExtractor();
+
   const handleFile: FileDropzoneProps["onSubmit"] = async (
     file,
     pageRange,
     format,
   ) => {
-    try {
-      console.log(file, pageRange, format);
-    } catch (error) {
-      console.log(error);
-
-      toast.error("No se pudo procesar el archivo", {
-        description: file.name,
-        position: "top-center",
-      });
-    }
+    const result = await extract(file, pageRange, format);
+    logger.log({ fileName: file.name, pageRange, format, result });
   };
 
   return (
@@ -35,7 +30,7 @@ export const Layout = () => {
         <AppHeader>{null}</AppHeader>
 
         <main className="flex flex-1 flex-col">
-          <FileDropzone onSubmit={handleFile} loading={false} />
+          <FileDropzone onSubmit={handleFile} loading={isProcessing} />
         </main>
 
         <Toaster />

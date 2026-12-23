@@ -41,7 +41,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled}
-      className={`
+      className={`cursor-pointer
         inline-flex items-center justify-center gap-2
         rounded-full font-semibold
         transition-all duration-200

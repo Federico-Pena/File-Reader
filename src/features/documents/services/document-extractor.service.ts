@@ -1,13 +1,13 @@
 import type { Format } from "@firecrawl/anydoc-wasm";
-import type { LoggerMessage, PageResult } from "litert-ocr";
+import type { LoggerMessage } from "litert-ocr";
 import { AppError } from "@/app/errors/app-error";
-import type {
-  ExtractionPage,
-  ExtractionProgress,
-  ExtractionResult,
-  PageRange,
-} from "../types";
 
+import type { ExtractionPage, ExtractionProgress, PageRange } from "../types";
+import { anyDocToBlockNode } from "./normalize-anydoc";
+import {
+  blocksToPlainText,
+  litertOcrToPages,
+} from "./litert-ocr/normalize-litert-ocr";
 /** litert-ocr rechaza documentos con más páginas seleccionadas que esto (default 100). */
 const MAX_PAGES = 1000;
 
@@ -17,10 +17,10 @@ type OnProgress = (progress: ExtractionProgress) => void;
  * Extrae el texto de un documento en el hilo principal:
  * - PDF → litert-ocr: las páginas con capa de texto se leen con pdf.js (sin modelo
  *   OCR) y las escaneadas por OCR con layout. litert-ocr gestiona su propio worker.
- * - Formatos de oficina (docx, xlsx, …) → anydoc (WASM, síncrono).
+ * - Formatos de office (docx, xlsx, …) → anydoc (WASM, síncrono).
  *
  * Los dos motores se importan de forma perezosa para que queden en chunks aparte
- * del bundle inicial.
+ * del bundle inicial. La salida de ambos se normaliza al mismo modelo de bloques.
  */
 export class DocumentExtractor {
   async extract(
@@ -28,7 +28,7 @@ export class DocumentExtractor {
     range: PageRange,
     format: Format,
     onProgress?: OnProgress,
-  ): Promise<ExtractionResult> {
+  ): Promise<ExtractionPage[]> {
     return format === "pdf"
       ? this.#extractPdf(file, range, onProgress)
       : this.#extractOffice(file, format);
@@ -38,49 +38,43 @@ export class DocumentExtractor {
     file: File,
     range: PageRange,
     onProgress?: OnProgress,
-  ): Promise<ExtractionResult> {
+  ): Promise<ExtractionPage[]> {
     try {
       const { convert } = await import("litert-ocr");
       const result = await convert(file, {
-        to: "md",
+        to: "text",
         pages: toPagesOption(range),
         engine: "auto",
+        layout: "geometry",
         maxPages: MAX_PAGES,
         logger: (message) => {
           const progress = toExtractionProgress(message);
           if (progress) onProgress?.(progress);
         },
       });
-
-      return {
-        pages: result.document.pages.map(toExtractionPage),
-        allText: result.document.pages.map((page) => page.text).join("\n\n"),
-      };
+      return litertOcrToPages(result.document);
     } catch (error) {
       throw toAppError(error);
     }
   }
 
-  async #extractOffice(file: File, format: Format): Promise<ExtractionResult> {
+  async #extractOffice(file: File, format: Format): Promise<ExtractionPage[]> {
     try {
       const anydoc = await import("@firecrawl/anydoc-wasm");
       await anydoc.default(); // init(): descarga y compila el .wasm
       const bytes = new Uint8Array(await file.arrayBuffer());
       // Síncrono: si falla, el Error trae `.code` ('unsupported' | 'malformed' | …)
-      const markdown = anydoc.toMarkdownBytes(bytes, format);
+      const document = anydoc.toDocument(bytes, format);
+      const blocks = anyDocToBlockNode(document);
 
-      return {
-        pages: [
-          {
-            pageNumber: 1,
-            markdown,
-            text: markdown,
-            engine: null,
-            status: "ok",
-          },
-        ],
-        allText: markdown,
-      };
+      return [
+        {
+          pageNumber: 1,
+          blocks,
+          text: blocksToPlainText(blocks),
+          status: "ok",
+        },
+      ];
     } catch (error) {
       throw toAppError(error);
     }
@@ -90,16 +84,6 @@ export class DocumentExtractor {
 /** PageRange → la opción `pages` de litert-ocr ('5-' = desde la 5 hasta el final). */
 function toPagesOption({ from, to }: PageRange): string {
   return to === undefined ? `${from}-` : `${from}-${to}`;
-}
-
-function toExtractionPage(page: PageResult): ExtractionPage {
-  return {
-    pageNumber: page.page,
-    markdown: page.markdown,
-    text: page.text,
-    engine: page.engine,
-    status: page.status,
-  };
 }
 
 /** Traduce los mensajes del logger de litert-ocr a progreso de la app; null = ignorar. */

@@ -1,4 +1,5 @@
 import type { Format } from "@firecrawl/anydoc-wasm";
+import type { BlockNode } from "./block.types";
 
 export interface PageRange {
   from: number;
@@ -9,27 +10,16 @@ export interface FileDropzoneProps {
   loading?: boolean;
 }
 
-/** Cómo se leyó una página: la capa de texto del PDF o OCR. */
-export type ExtractionEngine = "layer" | "ocr";
-
 /** Una página del documento extraído. */
 export interface ExtractionPage {
   /** Número de página (1-based). */
   pageNumber: number;
-  /** Markdown de la página (títulos, listas, tablas); "" si no hay texto. */
-  markdown: string;
-  /** Texto plano de la página; "" si no hay texto. */
+  /** Bloques normalizados de la página. */
+  blocks: BlockNode[];
+  /** Texto plano derivado de `blocks`. */
   text: string;
-  /** Cómo se leyó la página; null en formatos de oficina. */
-  engine: ExtractionEngine | null;
   /** 'ok' = se encontró texto; 'empty' = no había nada; 'failed' = error. */
   status: "ok" | "empty" | "failed";
-}
-
-export interface ExtractionResult {
-  pages: ExtractionPage[];
-  /** Texto de todas las páginas, unidas por líneas en blanco. */
-  allText: string;
 }
 
 /** Progreso que reporta el motor de extracción (solo PDF: descarga de modelos y OCR). */
@@ -44,3 +34,9 @@ export interface ExtractionProgress {
   /** Mensaje del motor (avisos, fallbacks). */
   message?: string;
 }
+
+export type DocumentMetaData = {
+  id: string;
+  name: string;
+  format: Format;
+};

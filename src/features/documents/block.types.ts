@@ -141,12 +141,6 @@ export type InlineNode =
   | MathNode
   | CheckboxNode;
 
-/** Union de literales `type` de los inlines. */
-type InlineType = InlineNode["type"];
-
-/** Extrae la variante de `InlineNode` para un `type` dado. */
-type InlineOf<T extends InlineType> = Extract<InlineNode, { type: T }>;
-
 // ---------------------------------------------------------------------------
 // BlockNode — bloques (nivel superior, y anidados en listas/celdas/notas)
 // ---------------------------------------------------------------------------
@@ -237,8 +231,4 @@ export type BlockNode =
   | RuleNode
   | FootnoteNode;
 
-/** Union de literales `type` de los bloques. */
-type BlockType = BlockNode["type"];
 
-/** Extrae la variante de `BlockNode` para un `type` dado. */
-type BlockOf<T extends BlockType> = Extract<BlockNode, { type: T }>;

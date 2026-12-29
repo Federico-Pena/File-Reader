@@ -4,7 +4,9 @@ import type { Format } from "@firecrawl/anydoc-wasm";
 import { AppError } from "@/app/errors/app-error";
 import { logger } from "@/app/utils/logger";
 import { DocumentExtractor } from "../services/document-extractor.service";
-import type { ExtractionProgress, ExtractionResult, PageRange } from "../types";
+import type { ExtractionProgress, ExtractionPage, PageRange } from "../types";
+import { useDocumentStore } from "../stores/useDocumentStore";
+import { createDocumentId } from "../utils/createDocumentId";
 
 const TOAST_ID = "file-extract";
 
@@ -35,13 +37,13 @@ const ERROR_MESSAGES: Record<string, string> = {
 export function useDocumentExtractor() {
   const [isProcessing, setIsProcessing] = useState(false);
   const extractorRef = useRef<DocumentExtractor | null>(null);
-
+  const addDocument = useDocumentStore((state) => state.addDocument);
   const extract = useCallback(
     async (
       file: File,
       pageRange: PageRange,
       format: Format,
-    ): Promise<ExtractionResult | null> => {
+    ): Promise<ExtractionPage[] | null> => {
       setIsProcessing(true);
       toast.loading("Preparando el documento…", { id: TOAST_ID });
 
@@ -54,11 +56,29 @@ export function useDocumentExtractor() {
           showProgress,
         );
 
+        try {
+          await addDocument(
+            {
+              format,
+              name: file.name,
+              id: createDocumentId(),
+            },
+            result,
+          );
+        } catch (error) {
+          logger.error(error);
+          toast.error("No se pudo guardar el documento", {
+            id: TOAST_ID,
+            description: describeError(error),
+          });
+          return null;
+        }
+
         toast.success("Extracción finalizada", {
           id: TOAST_ID,
-          description: describeResult(result),
+          description: describeResult(result.pages),
         });
-        return result;
+        return result.pages;
       } catch (error) {
         logger.error(error);
         toast.error("No se pudo extraer el texto", {
@@ -70,7 +90,7 @@ export function useDocumentExtractor() {
         setIsProcessing(false);
       }
     },
-    [],
+    [addDocument],
   );
 
   return { isProcessing, extract };
@@ -87,15 +107,12 @@ function showProgress(progress: ExtractionProgress) {
   toast.loading(STAGE_LABEL[progress.stage], { id: TOAST_ID, description });
 }
 
-function describeResult(result: ExtractionResult): string {
-  const { pages } = result;
-  const ocr = pages.filter((page) => page.engine === "ocr").length;
-  const failed = pages.filter((page) => page.status === "failed").length;
+function describeResult(result: ExtractionPage[]): string {
+  const failed = result.filter((page) => page.status === "failed").length;
 
   const parts = [
-    `${pages.length} ${pages.length === 1 ? "página" : "páginas"}`,
+    `${result.length} ${result.length === 1 ? "página" : "páginas"}`,
   ];
-  if (ocr > 0) parts.push(`${ocr} por OCR`);
   if (failed > 0) parts.push(`${failed} con error`);
   return parts.join(" · ");
 }

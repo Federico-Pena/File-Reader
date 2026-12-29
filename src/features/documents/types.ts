@@ -40,3 +40,24 @@ export type DocumentMetaData = {
   name: string;
   format: Format;
 };
+
+/** Posición de lectura guardada para un documento. */
+export interface ReadingProgress {
+  /** `pageNumber` de la página (el de `ExtractionPage`, no el índice del array). */
+  pageNumber: number;
+  /** Índice 0-based de la palabra dentro de la página. */
+  wordIndex: number;
+}
+
+/** Asset binario embebido en el documento (p. ej. una imagen de anydoc). */
+export interface DocumentAsset {
+  assetId: number;
+  mediaType: string;
+  blob: Blob;
+}
+
+/** Resultado completo de una extracción: páginas normalizadas + assets. */
+export interface ExtractionResult {
+  pages: ExtractionPage[];
+  assets: DocumentAsset[];
+}

@@ -2,7 +2,13 @@ import type { Format } from "@firecrawl/anydoc-wasm";
 import type { LoggerMessage } from "litert-ocr";
 import { AppError } from "@/app/errors/app-error";
 
-import type { ExtractionPage, ExtractionProgress, PageRange } from "../types";
+import type {
+  DocumentAsset,
+  ExtractionProgress,
+  ExtractionResult,
+  PageRange,
+} from "../types";
+import { createAssetRef } from "../utils/document-assets";
 import { anyDocToBlockNode } from "./normalize-anydoc";
 import {
   blocksToPlainText,
@@ -28,7 +34,7 @@ export class DocumentExtractor {
     range: PageRange,
     format: Format,
     onProgress?: OnProgress,
-  ): Promise<ExtractionPage[]> {
+  ): Promise<ExtractionResult> {
     return format === "pdf"
       ? this.#extractPdf(file, range, onProgress)
       : this.#extractOffice(file, format);
@@ -38,7 +44,7 @@ export class DocumentExtractor {
     file: File,
     range: PageRange,
     onProgress?: OnProgress,
-  ): Promise<ExtractionPage[]> {
+  ): Promise<ExtractionResult> {
     try {
       const { convert } = await import("litert-ocr");
       const result = await convert(file, {
@@ -52,29 +58,50 @@ export class DocumentExtractor {
           if (progress) onProgress?.(progress);
         },
       });
-      return litertOcrToPages(result.document);
+      return { pages: litertOcrToPages(result.document), assets: [] };
     } catch (error) {
       throw toAppError(error);
     }
   }
 
-  async #extractOffice(file: File, format: Format): Promise<ExtractionPage[]> {
+  async #extractOffice(
+    file: File,
+    format: Format,
+  ): Promise<ExtractionResult> {
     try {
       const anydoc = await import("@firecrawl/anydoc-wasm");
       await anydoc.default(); // init(): descarga y compila el .wasm
       const bytes = new Uint8Array(await file.arrayBuffer());
       // Síncrono: si falla, el Error trae `.code` ('unsupported' | 'malformed' | …)
       const document = anydoc.toDocument(bytes, format);
-      const blocks = anyDocToBlockNode(document);
 
-      return [
-        {
-          pageNumber: 1,
-          blocks,
-          text: blocksToPlainText(blocks),
-          status: "ok",
+      // Las imágenes se referencian con un id estable en vez de una blob: URL:
+      // los bytes se guardan en IndexedDB y se hidratan al cargar el documento.
+      const assets: DocumentAsset[] = [];
+      const blocks = anyDocToBlockNode(document, {
+        resolveAssetUrl: (asset) => {
+          assets.push({
+            assetId: asset.id,
+            mediaType: asset.mediaType,
+            blob: new Blob([Uint8Array.from(asset.data)], {
+              type: asset.mediaType,
+            }),
+          });
+          return createAssetRef(asset.id);
         },
-      ];
+      });
+
+      return {
+        pages: [
+          {
+            pageNumber: 1,
+            blocks,
+            text: blocksToPlainText(blocks),
+            status: "ok",
+          },
+        ],
+        assets,
+      };
     } catch (error) {
       throw toAppError(error);
     }

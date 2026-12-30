@@ -7,16 +7,19 @@ import type {
 } from "@/features/documents/block.types";
 import { formatListMarker } from "../utils/list-markers";
 import { RenderInline } from "./RenderInline";
+import { logger } from "@/app/utils/logger";
 
-const HEADING_TAGS: Record<HeadingLevel, "h1" | "h2" | "h3" | "h4" | "h5" | "h6"> =
-  {
-    1: "h1",
-    2: "h2",
-    3: "h3",
-    4: "h4",
-    5: "h5",
-    6: "h6",
-  };
+const HEADING_TAGS: Record<
+  HeadingLevel,
+  "h1" | "h2" | "h3" | "h4" | "h5" | "h6"
+> = {
+  1: "h1",
+  2: "h2",
+  3: "h3",
+  4: "h4",
+  5: "h5",
+  6: "h6",
+};
 
 const HEADING_CLASSES: Record<HeadingLevel, string> = {
   1: "scroll-mt-24 font-heading text-3xl font-semibold leading-tight tracking-tight sm:text-4xl",
@@ -42,6 +45,7 @@ export function RenderBlocks({ blocks }: RenderBlocksProps) {
 }
 
 function BlockNodeView({ block }: { block: BlockNode }) {
+  logger.log(block);
   switch (block.type) {
     case "heading": {
       const HeadingTag = HEADING_TAGS[block.level];

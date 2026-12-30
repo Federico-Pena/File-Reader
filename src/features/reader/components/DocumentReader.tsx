@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/app/components/ui/Button";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/app/components/ui/Icons";
 import { useDocumentStore } from "@/features/documents/stores/useDocumentStore";
@@ -6,6 +6,7 @@ import { SpeechControls } from "@/features/speech/components/SpeechControls";
 import { RenderBlocks } from "@/features/textRender/components/RenderBlocks";
 
 export function DocumentReader() {
+  const [direction, setDirection] = useState<"next" | "previous">("next");
   const pages = useDocumentStore((state) => state.pages);
   const currentDocument = useDocumentStore((state) => state.currentDocument);
   const progress = useDocumentStore((state) => state.progress);
@@ -16,8 +17,11 @@ export function DocumentReader() {
     const flush = () => {
       void flushProgress();
     };
+
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState === "hidden") {
+        flush();
+      }
     };
 
     window.addEventListener("pagehide", flush);
@@ -33,15 +37,27 @@ export function DocumentReader() {
     0,
     pages.findIndex((page) => page.pageNumber === progress.pageNumber),
   );
-  const firstPage = pages[0].pageNumber + pageIndex;
-  const lastPage = pages[pages.length - 1].pageNumber;
 
   const page = pages[pageIndex];
-  const goToPage = (index: number) => {
-    const target = pages[index];
-    if (target) setPage(target.pageNumber);
-  };
 
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      behavior: "instant",
+    });
+  }, [page?.pageNumber]);
+
+  if (!currentDocument || pages.length === 0) return null;
+
+  const lastPage = pages[pages.length - 1].pageNumber;
+  const currentPageNumber = page?.pageNumber ?? 0;
+
+  const goToPage = (index: number) => {
+    const targetPage = pages[index];
+    if (!targetPage) return;
+    setDirection(index > pageIndex ? "next" : "previous");
+    setPage(targetPage.pageNumber);
+  };
   if (!currentDocument) return null;
   return (
     <>
@@ -49,6 +65,11 @@ export function DocumentReader() {
         <div className="flex flex-1 flex-col rounded-md border border-border bg-card/70 p-6 sm:p-10">
           <article
             key={page?.pageNumber ?? "empty"}
+            style={
+              {
+                "--page-enter-offset": direction === "next" ? "24px" : "-24px",
+              } as React.CSSProperties
+            }
             className="page-enter flex-1 space-y-5 font-reader text-[1.05rem] leading-8"
           >
             {page && page.blocks?.length === 0 && (
@@ -84,7 +105,7 @@ export function DocumentReader() {
               </Button>
 
               <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground inline">
-                {firstPage} de {lastPage}
+                {currentPageNumber} de {lastPage}
               </span>
 
               <Button

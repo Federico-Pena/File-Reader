@@ -20,7 +20,7 @@ import type {
 import type { ExtractionPage } from "../../types";
 import { parseMarker, stripMarker } from "./markers";
 
-export interface WalkOptions {
+interface WalkOptions {
   /**
    * `headerRows` de cada tabla. 'auto' (defecto): heurística — la primera fila
    * cuenta como encabezado si sus celdas son notablemente más cortas que las
@@ -176,7 +176,7 @@ function blockNode(
 }
 
 /** Pasea una página: `DocBlock[]` → `BlockNode[]` (orden de lectura). */
-export function pageToBlocks(
+function pageToBlocks(
   page: PageResult,
   options: WalkOptions = {},
 ): BlockNode[] {
@@ -244,7 +244,7 @@ function inlineToText(nodes: InlineNode[]): string {
   return out;
 }
 
-function blockToText(block: BlockNode): string {
+export function blockToText(block: BlockNode): string {
   switch (block.type) {
     case "heading":
     case "paragraph":

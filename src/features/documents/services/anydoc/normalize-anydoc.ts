@@ -49,7 +49,7 @@ import type {
   ListNode,
   TableCellNode,
   TableNode,
-} from "../block.types";
+} from "../../block.types";
 
 // ---------------------------------------------------------------------------
 // Options

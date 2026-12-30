@@ -9,11 +9,13 @@ import type {
   PageRange,
 } from "../types";
 import { createAssetRef } from "../utils/document-assets";
-import { anyDocToBlockNode } from "./normalize-anydoc";
+import { anyDocToBlockNode } from "./anydoc/normalize-anydoc";
 import {
   blocksToPlainText,
+  blockToText,
   litertOcrToPages,
 } from "./litert-ocr/normalize-litert-ocr";
+import { paginateAnydoc } from "./anydoc/paginate-anydoc";
 /** litert-ocr rechaza documentos con más páginas seleccionadas que esto (default 100). */
 const MAX_PAGES = 1000;
 
@@ -64,10 +66,7 @@ export class DocumentExtractor {
     }
   }
 
-  async #extractOffice(
-    file: File,
-    format: Format,
-  ): Promise<ExtractionResult> {
+  async #extractOffice(file: File, format: Format): Promise<ExtractionResult> {
     try {
       const anydoc = await import("@firecrawl/anydoc-wasm");
       await anydoc.default(); // init(): descarga y compila el .wasm
@@ -92,14 +91,14 @@ export class DocumentExtractor {
       });
 
       return {
-        pages: [
+        pages: paginateAnydoc(blocks) /* [
           {
             pageNumber: 1,
             blocks,
             text: blocksToPlainText(blocks),
             status: "ok",
           },
-        ],
+        ] */,
         assets,
       };
     } catch (error) {

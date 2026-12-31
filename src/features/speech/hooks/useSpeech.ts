@@ -62,6 +62,8 @@ export function useSpeech({
   const activeTokenRef = useRef<SpeechToken | null>(null);
   const previousDocumentIdRef = useRef<string | null>(null);
   const previousPageRef = useRef<number | null>(null);
+  const restoredPageKeyRef = useRef<string | null>(null);
+  const pendingStartWordRef = useRef(0);
   const canAdvanceRef = useRef(canAdvance);
   const onAdvancePageRef = useRef(onAdvancePage);
 
@@ -218,6 +220,40 @@ export function useSpeech({
     activeTokenRef.current = null;
     clearSpeechHighlights();
 
+    const pageKey =
+      documentId !== null && pageNumber !== null
+        ? `${documentId}:${pageNumber}`
+        : null;
+    const shouldRestore =
+      pageKey !== null && restoredPageKeyRef.current !== pageKey;
+
+    if (shouldRestore) {
+      restoredPageKeyRef.current = pageKey;
+      const savedWordIndex = useDocumentStore.getState().progress.wordIndex;
+      const savedToken = model.tokens.find(
+        (token) => token.wordIndex === savedWordIndex,
+      );
+      pendingStartWordRef.current =
+        savedWordIndex > 0 ? (savedToken?.wordIndex ?? 0) : 0;
+    }
+
+    if (pendingStartWordRef.current > 0) {
+      const restoredToken = model.tokens.find(
+        (token) => token.wordIndex === pendingStartWordRef.current,
+      );
+
+      if (restoredToken) {
+        activeTokenRef.current = restoredToken;
+        const range = updateSpeechHighlights(model, restoredToken);
+        if (range) {
+          followSpeechToken(
+            range,
+            useSpeechSettingsStore.getState().followMode,
+          );
+        }
+      }
+    }
+
     const shouldAutoStart =
       !isInitial && !documentChanged && pageChanged && wasActive;
 
@@ -255,12 +291,14 @@ export function useSpeech({
     if (!controller || !model || model.units.length === 0) return;
 
     controller.setUnits(model.units);
-    controller.play(0);
+    controller.play(pendingStartWordRef.current);
+    pendingStartWordRef.current = 0;
   }, [isSupported]);
 
   const pause = useCallback(() => {
     if (!isSupported || statusRef.current !== "speaking") return;
     controllerRef.current?.pause();
+    void useDocumentStore.getState().flushProgress();
   }, [isSupported]);
 
   const resume = useCallback(() => {
@@ -271,6 +309,7 @@ export function useSpeech({
   const stop = useCallback(() => {
     controllerRef.current?.stop();
     finishPlayback();
+    void useDocumentStore.getState().flushProgress();
   }, [finishPlayback]);
 
   return {

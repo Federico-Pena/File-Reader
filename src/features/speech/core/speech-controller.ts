@@ -15,6 +15,12 @@ export interface SpeechControllerCallbacks {
   onError?: (error: SpeechSynthesisErrorEvent) => void;
 }
 
+interface StartPosition {
+  unitIndex: number;
+  chunkIndex: number;
+  offset: number;
+}
+
 export class SpeechController {
   private readonly engine: SpeechEngine;
 
@@ -51,13 +57,16 @@ export class SpeechController {
     this.callbacks = callbacks;
   }
 
-  play(index = 0): void {
-    if (index < 0 || index >= this.units.length) return;
+  play(startWordIndex = 0): void {
+    const position =
+      this.resolveStartPosition(startWordIndex) ??
+      this.resolveStartPosition(0);
+    if (!position) return;
 
     this.operationId += 1;
-    this.unitIndex = index;
-    this.chunkIndex = 0;
-    this.resumeOffset = 0;
+    this.unitIndex = position.unitIndex;
+    this.chunkIndex = position.chunkIndex;
+    this.resumeOffset = position.offset;
 
     this.updateStatus("speaking");
     this.speakChunk(this.operationId);
@@ -112,6 +121,32 @@ export class SpeechController {
 
     this.status = next;
     this.callbacks.onStateChange?.(next);
+  }
+
+  private resolveStartPosition(wordIndex: number): StartPosition | null {
+    for (
+      let unitIndex = 0;
+      unitIndex < this.units.length;
+      unitIndex += 1
+    ) {
+      const unit = this.units[unitIndex];
+      const token = unit.tokens.find((item) => item.wordIndex === wordIndex);
+      if (!token) continue;
+
+      const chunkIndex = unit.chunks.findIndex(
+        (chunk) => token.start >= chunk.start && token.start < chunk.end,
+      );
+      if (chunkIndex < 0) continue;
+
+      const chunk = unit.chunks[chunkIndex];
+      return {
+        unitIndex,
+        chunkIndex,
+        offset: token.start - chunk.start,
+      };
+    }
+
+    return null;
   }
 
   private speakChunk(operationId: number): void {

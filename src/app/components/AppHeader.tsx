@@ -1,5 +1,5 @@
 import { ThemeToggle } from "@/app/components/ThemeToggle";
-import { useThemeContext } from "@/app/context/ThemeContext";
+import { useThemeContext } from "@/app/context/useThemeContext";
 
 interface AppHeaderProps {
   children: React.ReactNode | null;

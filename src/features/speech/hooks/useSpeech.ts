@@ -190,10 +190,7 @@ export function useSpeech({
     previousDocumentIdRef.current = documentId;
     previousPageRef.current = pageNumber;
 
-    if (!isSupported) {
-      setHasContent(false);
-      return;
-    }
+    if (!isSupported) return;
 
     const controller = controllerRef.current;
     const wasActive = statusRef.current !== "idle";

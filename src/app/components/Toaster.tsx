@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Toaster as SonnerToaster } from "sonner";
 import { AlertCircleIcon, CheckCircleIcon } from "./ui/Icons";
-import { useThemeContext } from "../context/ThemeContext";
+import { useThemeContext } from "../context/useThemeContext";
 
 const toasterStyle = {
   "--normal-bg": "var(--popover)",

@@ -10,11 +10,7 @@ import type {
 } from "../types";
 import { createAssetRef } from "../utils/document-assets";
 import { anyDocToBlockNode } from "./anydoc/normalize-anydoc";
-import {
-  blocksToPlainText,
-  blockToText,
-  litertOcrToPages,
-} from "./litert-ocr/normalize-litert-ocr";
+import { litertOcrToPages } from "./litert-ocr/normalize-litert-ocr";
 import { paginateAnydoc } from "./anydoc/paginate-anydoc";
 /** litert-ocr rechaza documentos con más páginas seleccionadas que esto (default 100). */
 const MAX_PAGES = 1000;

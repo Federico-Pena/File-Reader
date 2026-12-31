@@ -7,7 +7,7 @@ export interface MarkerInfo {
 }
 
 const ROMAN = /^M{0,4}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
-const BULLET_CHARS = "•·‣▪▸◦⁃∗*-–—";
+const BULLET_CHARS = "•·‣▪▸◦⁃∗*-–—●○■□・";
 
 function isRomanToken(token: string): boolean {
   // Un carácter suelto (A, I, X…) es ambiguo: se trata como alfabético.
@@ -54,11 +54,15 @@ export function parseMarker(line: string): MarkerInfo | undefined {
   if (m) return { marker: m[1] };
 
   // Decimal: "1." / "1)" / "(1)" / "1-" / "1:"
-  m = /^\(?\s*(\d{1,6})\s*[.)\]:]\s*/.exec(t);
+  // `(?!\d)` evita tomar "1.1 Marco" como marcador decimal: es numeración
+  // jerárquica de heading.
+  m = /^\(?\s*(\d{1,6})\s*[.)\]:](?!\d)\s*/.exec(t);
   if (m) return { marker: "decimal", value: Number(m[1]) };
 
   // Alfabético o romano: "a." / "A)" / "(iv)" / "iv."
-  m = /^\(?\s*([A-Za-z]{1,8})\s*[.)\]:]\s*/.exec(t);
+  // Solo una letra suelta o un romano válido: evita confundir "Ejemplos:"
+  // o "Resumen." con un marcador.
+  m = /^\(?\s*([A-Za-z]{1,8})\s*[.)\]]\s*/.exec(t);
   if (m) {
     const tok = m[1];
     if (isRomanToken(tok)) {
@@ -67,7 +71,10 @@ export function parseMarker(line: string): MarkerInfo | undefined {
         value: romanToNumber(tok),
       };
     }
-    return { marker: tok === tok.toUpperCase() ? "upperAlpha" : "lowerAlpha" };
+    if (tok.length === 1) {
+      return { marker: tok === tok.toUpperCase() ? "upperAlpha" : "lowerAlpha" };
+    }
+    return undefined;
   }
 
   // Viñeta.
@@ -84,7 +91,7 @@ export function stripMarker(text: string): string {
   if (!parseMarker(text)) return text.trim();
   const t = text.replace(/^\s+/, "");
   const m =
-    /^\(?\s*(?:\d{1,3}-[A-Za-z]|\d{1,6}|[A-Za-z]{1,8}|[•·‣▪▸◦⁃∗*\-–—])\s*[.)\]:]?\s*/.exec(
+    /^\(?\s*(?:\d{1,3}-[A-Za-z]|\d{1,6}|[A-Za-z]{1,8}|[•·‣▪▸◦⁃∗*\-–—●○■□・])\s*[.)\]:]?\s*/.exec(
       t,
     );
   return m ? t.slice(m[0].length) : text.trim();

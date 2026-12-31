@@ -1,15 +1,19 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/app/components/ui/Button";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/app/components/ui/Icons";
 import { useDocumentStore } from "@/features/documents/stores/useDocumentStore";
 import { SpeechControls } from "@/features/speech/components/SpeechControls";
 import { RenderBlocks } from "@/features/textRender/components/RenderBlocks";
+import { useSpeech } from "@/features/speech/hooks/useSpeech";
 
 export function DocumentReader() {
   const [direction, setDirection] = useState<"next" | "previous">("next");
+  const articleRef = useRef<HTMLElement>(null);
   const pages = useDocumentStore((state) => state.pages);
   const currentDocument = useDocumentStore((state) => state.currentDocument);
-  const progress = useDocumentStore((state) => state.progress);
+  const progressPageNumber = useDocumentStore(
+    (state) => state.progress.pageNumber,
+  );
   const setPage = useDocumentStore((state) => state.setPage);
   const flushProgress = useDocumentStore((state) => state.flushProgress);
 
@@ -35,35 +39,48 @@ export function DocumentReader() {
 
   const pageIndex = Math.max(
     0,
-    pages.findIndex((page) => page.pageNumber === progress.pageNumber),
+    pages.findIndex((page) => page.pageNumber === progressPageNumber),
   );
 
   const page = pages[pageIndex];
+  const currentDocumentId = currentDocument?.id ?? null;
 
   useEffect(() => {
     window.scrollTo({
       top: 0,
       behavior: "instant",
     });
-  }, [page?.pageNumber]);
+  }, [page?.pageNumber, currentDocumentId]);
+
+  const goToPage = useCallback(
+    (index: number) => {
+      const targetPage = pages[index];
+      if (!targetPage) return;
+      setDirection(index > pageIndex ? "next" : "previous");
+      setPage(targetPage.pageNumber);
+    },
+    [pages, pageIndex, setPage],
+  );
+
+  const speech = useSpeech({
+    documentId: currentDocumentId,
+    pageNumber: page?.pageNumber ?? null,
+    containerRef: articleRef,
+    canAdvance: pageIndex < pages.length - 1,
+    onAdvancePage: () => goToPage(pageIndex + 1),
+  });
 
   if (!currentDocument || pages.length === 0) return null;
 
   const lastPage = pages[pages.length - 1].pageNumber;
   const currentPageNumber = page?.pageNumber ?? 0;
 
-  const goToPage = (index: number) => {
-    const targetPage = pages[index];
-    if (!targetPage) return;
-    setDirection(index > pageIndex ? "next" : "previous");
-    setPage(targetPage.pageNumber);
-  };
-  if (!currentDocument) return null;
   return (
     <>
       <section className="mx-auto flex w-full flex-1 flex-col px-4 pt-8 pb-52 sm:px-6 sm:pt-12">
         <div className="flex flex-1 flex-col rounded-md border border-border bg-card/70 p-6 sm:p-10">
           <article
+            ref={articleRef}
             key={page?.pageNumber ?? "empty"}
             style={
               {
@@ -85,10 +102,10 @@ export function DocumentReader() {
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-20">
+      <div data-reader-dock className="fixed inset-x-0 bottom-0 z-20">
         <div className="mx-auto w-full max-w-xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border/70 bg-secondary p-3 shadow-lg sm:p-4">
-            <SpeechControls />
+            <SpeechControls speech={speech} />
 
             <nav
               aria-label="Paginación"
@@ -104,7 +121,7 @@ export function DocumentReader() {
                 Anterior
               </Button>
 
-              <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground inline">
+              <span className="inline text-[11px] tracking-[0.18em] text-muted-foreground uppercase">
                 {currentPageNumber} de {lastPage}
               </span>
 

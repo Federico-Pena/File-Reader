@@ -6,6 +6,7 @@ interface InputRangeProps {
   step: number;
   format: (value: number) => string;
   onChange: (value: number) => void;
+  disabled?: boolean;
 }
 
 export function InputRange({
@@ -16,9 +17,14 @@ export function InputRange({
   step,
   format,
   onChange,
+  disabled,
 }: InputRangeProps) {
   return (
-    <label className="flex w-full flex-col gap-1.5 text-xs text-muted-foreground">
+    <label
+      className={`flex w-full flex-col gap-1.5 text-xs text-muted-foreground ${
+        disabled ? "opacity-60" : ""
+      }`}
+    >
       <span className="flex items-center justify-between gap-2">
         <span>{label}</span>
         <span className="tabular-nums text-foreground">{format(value)}</span>
@@ -29,6 +35,7 @@ export function InputRange({
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
         className="w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
       />

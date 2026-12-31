@@ -8,10 +8,7 @@ interface SpeechSettingsState extends SpeechSettings {
   setPitch: (pitch: number) => void;
   setVolume: (volume: number) => void;
   setVoiceURI: (voiceURI: string | undefined) => void;
-  setLang: (lang: string | undefined) => void;
   setFollowMode: (followMode: FollowMode) => void;
-  updateSettings: (settings: Partial<SpeechSettings>) => void;
-  resetSettings: () => void;
 }
 
 const DEFAULT_SETTINGS: SpeechSettings = {
@@ -19,7 +16,6 @@ const DEFAULT_SETTINGS: SpeechSettings = {
   pitch: 1,
   volume: 1,
   voiceURI: undefined,
-  lang: undefined,
   followMode: "in-view",
 };
 
@@ -36,13 +32,7 @@ export const useSpeechSettingsStore = create<SpeechSettingsState>()(
 
       setVoiceURI: (voiceURI) => set({ voiceURI }),
 
-      setLang: (lang) => set({ lang }),
-
       setFollowMode: (followMode) => set({ followMode }),
-
-      updateSettings: (settings) => set(settings),
-
-      resetSettings: () => set(DEFAULT_SETTINGS),
     }),
     {
       name: "speech-settings",
@@ -52,7 +42,7 @@ export const useSpeechSettingsStore = create<SpeechSettingsState>()(
         pitch: state.pitch,
         volume: state.volume,
         voiceURI: state.voiceURI,
-        lang: state.lang,
+        followMode: state.followMode,
       }),
     },
   ),

@@ -62,13 +62,3 @@ export function findLanguage(code: string): LanguageOption | undefined {
   return BCP47_LANGUAGES.find((language) => language.code.toLowerCase() === lower)
 }
 
-/**
- * Return the LanguageOption whose primary subtag (e.g. "en") matches the given
- * tag's primary subtag.
- */
-export function findLanguageByPrimary(code: string): LanguageOption | undefined {
-  const primary = code.toLowerCase().split(/[-_]/)[0]
-  return BCP47_LANGUAGES.find(
-    (language) => language.code.toLowerCase().split('-')[0] === primary,
-  )
-}

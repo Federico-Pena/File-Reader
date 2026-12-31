@@ -14,6 +14,20 @@
   }
 }
 
+::highlight(speech-read) {
+  color: var(--muted-foreground);
+}
+
+::highlight(speech-active) {
+  color: var(--primary);
+}
+
+.speech-active-media {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-enter {
     animation: none;

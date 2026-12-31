@@ -1,6 +1,4 @@
-import type { SpeechEnvironment } from "../types";
-
-function isSpeechSupported(): boolean {
+export function isSpeechSupported(): boolean {
   return (
     typeof window !== "undefined" &&
     typeof window.speechSynthesis !== "undefined" &&
@@ -8,13 +6,13 @@ function isSpeechSupported(): boolean {
   );
 }
 
-export function resolveEnvironment(): SpeechEnvironment | undefined {
-  if (!isSpeechSupported()) return undefined;
+export function resolveVoice(
+  voices: SpeechSynthesisVoice[],
+  voiceURI?: string,
+): SpeechSynthesisVoice | undefined {
+  if (!voiceURI) return undefined;
 
-  return {
-    synthesis: window.speechSynthesis,
-    createUtterance: (text) => new window.SpeechSynthesisUtterance(text),
-  };
+  return voices.find((voice) => voice.voiceURI === voiceURI);
 }
 
 export function loadVoices(

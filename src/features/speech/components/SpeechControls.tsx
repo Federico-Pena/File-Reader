@@ -1,15 +1,34 @@
 import { Button } from "@/app/components/ui/Button";
 import { PauseIcon, PlayIcon, StopIcon } from "@/app/components/ui/Icons";
 import { SpeechSettings } from "./SpeechSettings";
+import type { UseSpeechReturn } from "../hooks/useSpeech";
 
-export function SpeechControls() {
-  const isSupported = false;
-  const hasContent = true;
-  const playing = false;
-  const paused = false;
-  const status = "stopped";
+interface SpeechControlsProps {
+  speech: UseSpeechReturn;
+}
 
-  const handlePrimary = () => {};
+export function SpeechControls({ speech }: SpeechControlsProps) {
+  const { isSupported, hasContent, status } = speech;
+
+  const playing = status === "speaking";
+  const paused = status === "paused";
+  const idle = status === "idle";
+
+  const handlePrimary = () => {
+    if (!hasContent) return;
+
+    if (playing) {
+      speech.pause();
+      return;
+    }
+
+    if (paused) {
+      speech.resume();
+      return;
+    }
+
+    speech.play();
+  };
 
   return (
     <div>
@@ -30,8 +49,8 @@ export function SpeechControls() {
         <Button
           variant="outline"
           size="sm"
-          // onClick={speech.stop}
-          disabled={status === "stopped"}
+          onClick={speech.stop}
+          disabled={idle}
         >
           <StopIcon className="size-4" />
           Detener
@@ -44,7 +63,7 @@ export function SpeechControls() {
         )}
       </div>
 
-      {isSupported && <SpeechSettings />}
+      {isSupported && <SpeechSettings disabled={!idle} />}
     </div>
   );
 }

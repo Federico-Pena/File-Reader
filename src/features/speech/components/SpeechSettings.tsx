@@ -1,10 +1,10 @@
+import { useMemo } from "react";
 import { InputRange } from "@/app/components/ui/InputRange";
 import { Select } from "@/app/components/ui/Select";
 import { useSpeechSettingsStore } from "../store/speech-settings.store";
 import type { FollowMode } from "../types";
-import { useEffect, useMemo, useState } from "react";
-import { loadVoices } from "../core/synth";
 import { findLanguage } from "../core/languages";
+import { useVoices } from "../hooks/useVoices";
 
 const FOLLOW_OPTIONS = [
   { label: "No seguir", value: "off" },
@@ -12,22 +12,39 @@ const FOLLOW_OPTIONS = [
   { label: "Centrar", value: "center" },
 ];
 
+interface SpeechSettingsProps {
+  disabled?: boolean;
+}
+
 function isFollowMode(value: string): value is FollowMode {
   return value === "off" || value === "in-view" || value === "center";
 }
 
 function getLanguageLabel(lang: string): string {
-  const normalized = lang.replace("_", "-");
-  return findLanguage(normalized)?.nativeName ?? normalized;
+  const normalized = lang.replace(/_/g, "-");
+  const known = findLanguage(normalized);
+  if (known) return known.nativeName;
+
+  try {
+    const displayNames = new Intl.DisplayNames([normalized], {
+      type: "language",
+    });
+    const label = displayNames.of(normalized);
+    if (label) return label;
+  } catch {
+    // Sin Intl.DisplayNames se muestra el código tal cual.
+  }
+
+  return normalized;
 }
 
 function getVoiceLabel(voice: SpeechSynthesisVoice): string {
-  const suffix = `-`;
-  return voice.name.split(suffix)[0];
+  const name = voice.name.split(" - ")[0]?.trim();
+  return name || voice.name || voice.voiceURI;
 }
 
-export const SpeechSettings = () => {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+export const SpeechSettings = ({ disabled = false }: SpeechSettingsProps) => {
+  const voices = useVoices();
   const voiceURI = useSpeechSettingsStore((state) => state.voiceURI);
   const rate = useSpeechSettingsStore((state) => state.rate);
   const pitch = useSpeechSettingsStore((state) => state.pitch);
@@ -39,30 +56,9 @@ export const SpeechSettings = () => {
   const setFollowMode = useSpeechSettingsStore((state) => state.setFollowMode);
   const setVoiceURI = useSpeechSettingsStore((state) => state.setVoiceURI);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    void loadVoices().then((loaded) => {
-      // Chromium puede devolver la misma voz más de una vez (mismo voiceURI).
-      const uniqueVoices = Array.from(
-        new Map(loaded.map((voice) => [voice.voiceURI, voice])).values(),
-      ).filter(
-        (voice) => voice.lang.includes("es") || voice.lang.includes("en"),
-      );
-
-      if (!cancelled) setVoices(uniqueVoices);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const optionsVoices = useMemo(
     () =>
-      Array.from(
-        new Map(voices.map((voice) => [voice.voiceURI, voice])).values(),
-      )
+      voices
         .map((voice) => ({
           label: getVoiceLabel(voice),
           value: voice.voiceURI,
@@ -78,11 +74,17 @@ export const SpeechSettings = () => {
 
   return (
     <details className="mt-3">
-      <summary className="pb-3 cursor-pointer select-none text-xs font-semibold text-muted-foreground hover:text-foreground">
+      <summary className="cursor-pointer select-none pb-3 text-xs font-semibold text-muted-foreground hover:text-foreground">
         Ajustes de lectura
       </summary>
 
-      <div className="grid gap-4 sm:grid-cols-3 border-t border-b border-border py-3">
+      {disabled && (
+        <p className="pb-3 text-xs text-muted-foreground">
+          Detén la lectura para cambiar velocidad, tono, volumen o voz.
+        </p>
+      )}
+
+      <div className="grid gap-4 border-t border-b border-border py-3 sm:grid-cols-3">
         <InputRange
           label="Velocidad"
           value={rate}
@@ -91,6 +93,7 @@ export const SpeechSettings = () => {
           step={0.1}
           format={(value) => `${value.toFixed(1)}×`}
           onChange={setRate}
+          disabled={disabled}
         />
         <InputRange
           label="Tono"
@@ -100,6 +103,7 @@ export const SpeechSettings = () => {
           step={0.1}
           format={(value) => value.toFixed(1)}
           onChange={setPitch}
+          disabled={disabled}
         />
         <InputRange
           label="Volumen"
@@ -109,6 +113,7 @@ export const SpeechSettings = () => {
           step={0.1}
           format={(value) => `${Math.round(value * 100)}%`}
           onChange={setVolume}
+          disabled={disabled}
         />
         <div className="sm:col-span-2">
           <Select
@@ -118,6 +123,7 @@ export const SpeechSettings = () => {
             value={voiceURI}
             placeholder="Predeterminada del sistema"
             placement="top"
+            disabled={disabled}
           />
         </div>
         <Select

@@ -1,11 +1,23 @@
+import type { ChangeEvent } from "react";
 import { Button } from "@/app/components/ui/Button";
 import { FormField } from "@/app/components/ui/FormField";
-import { CheckCircleIcon, FileTextIcon } from "@/app/components/ui/Icons";
+import {
+  CheckCircleIcon,
+  FileTextIcon,
+  UploadIcon,
+} from "@/app/components/ui/Icons";
 import { Input } from "@/app/components/ui/Input";
+import { useDocumentBackup } from "@/features/documents/hooks/useDocumentBackup";
 import { useFileDropzone } from "@/features/documents/hooks/useFileDropzone";
 import type { FileDropzoneProps } from "../types";
 
 export function FileDropzone({ onSubmit, loading = false }: FileDropzoneProps) {
+  const {
+    inputRef: backupInputRef,
+    isImporting,
+    importFile,
+    openImportPicker,
+  } = useDocumentBackup();
   const {
     file,
     isPDF,
@@ -24,6 +36,12 @@ export function FileDropzone({ onSubmit, loading = false }: FileDropzoneProps) {
     setDragging,
     openFilePicker,
   } = useFileDropzone({ onSubmit, loading });
+
+  const handleBackupChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) void importFile(file);
+  };
 
   return (
     <section className="flex flex-1 items-center justify-center p-4">
@@ -133,6 +151,31 @@ export function FileDropzone({ onSubmit, loading = false }: FileDropzoneProps) {
         >
           {loading ? "Procesando..." : "Enviar archivo"}
         </Button>
+
+        <div className="flex flex-col items-center gap-1.5">
+          <Button
+            variant="outline"
+            type="button"
+            onClick={openImportPicker}
+            disabled={loading || isImporting}
+            className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <UploadIcon className="size-4" />
+            {isImporting
+              ? "Importando copia..."
+              : "Importar copia de seguridad"}
+          </Button>
+        </div>
+
+        <input
+          ref={backupInputRef}
+          type="file"
+          accept=".zip,application/zip"
+          aria-label="Elegir copia de seguridad"
+          tabIndex={-1}
+          className="sr-only"
+          onChange={handleBackupChange}
+        />
       </form>
     </section>
   );

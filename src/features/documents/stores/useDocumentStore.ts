@@ -17,6 +17,12 @@ import {
   saveDocument,
   saveProgress,
 } from "./document.storage";
+import {
+  createBackupFileName,
+  createBackupZip,
+  readBackupZip,
+} from "../services/document-backup.service";
+import type { DocumentBackupEntry } from "../services/document-backup.service";
 
 const DEFAULT_PROGRESS: ReadingProgress = { pageNumber: 1, wordIndex: 0 };
 /** Mientras se lee, el wordIndex se guarda como mucho con esta frecuencia. */
@@ -36,6 +42,14 @@ type DocumentStore = {
   removeDocument: (id: string) => Promise<void>;
   closeCurrentDocument: () => Promise<void>;
   selectDocument: (id: string) => Promise<void>;
+  exportBackup: () => Promise<{
+    blob: Blob;
+    fileName: string;
+    documentCount: number;
+  }>;
+  importBackup: (
+    file: File,
+  ) => Promise<{ imported: number; skipped: number }>;
   setPage: (pageNumber: number) => void;
   setWordIndex: (wordIndex: number) => void;
   flushProgress: () => Promise<void>;
@@ -194,6 +208,78 @@ export const useDocumentStore = create<DocumentStore>((set, get) => {
         pages: [],
         progress: DEFAULT_PROGRESS,
       });
+    },
+
+    exportBackup: async () => {
+      await flushPendingProgress();
+
+      const metas = await loadDocumentMetas();
+      const entries: DocumentBackupEntry[] = [];
+
+      for (const meta of metas) {
+        const data = await loadDocumentData(meta.id);
+        if (!data.meta) continue;
+
+        entries.push({
+          meta: data.meta,
+          pages: data.pages,
+          assets: data.assets,
+          progress: data.progress ?? {
+            pageNumber: data.pages[0]?.pageNumber ?? 1,
+            wordIndex: 0,
+          },
+        });
+      }
+
+      return {
+        blob: await createBackupZip(entries),
+        fileName: createBackupFileName(),
+        documentCount: entries.length,
+      };
+    },
+
+    importBackup: async (file) => {
+      const entries = await readBackupZip(file);
+      await flushPendingProgress();
+
+      const existingIds = new Set(
+        (await loadDocumentMetas()).map((document) => document.id),
+      );
+
+      let imported = 0;
+      let skipped = 0;
+      let firstImportedId: string | null = null;
+
+      for (const entry of entries) {
+        if (existingIds.has(entry.meta.id)) {
+          skipped += 1;
+          continue;
+        }
+
+        await saveDocument(
+          entry.meta,
+          entry.pages,
+          entry.assets,
+          entry.progress ?? undefined,
+        );
+
+        existingIds.add(entry.meta.id);
+        imported += 1;
+        firstImportedId ??= entry.meta.id;
+      }
+
+      const documents = await loadDocumentMetas();
+      set({ documents });
+
+      if (imported > 0 && !get().currentDocument && firstImportedId) {
+        try {
+          await get().selectDocument(firstImportedId);
+        } catch (error) {
+          logger.error(error);
+        }
+      }
+
+      return { imported, skipped };
     },
 
     setPage: (pageNumber) => {

@@ -1,14 +1,29 @@
 import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
 import { toast } from "sonner";
-import { ChevronDownIcon, PlusIcon } from "@/app/components/ui/Icons";
+import {
+  ChevronDownIcon,
+  DownloadIcon,
+  PlusIcon,
+  UploadIcon,
+} from "@/app/components/ui/Icons";
 import { logger } from "@/app/utils/logger";
 import { DocumentRow } from "./DocumentRow";
+import { useDocumentBackup } from "../hooks/useDocumentBackup";
 import { useDocumentStore } from "../stores/useDocumentStore";
+import { Button } from "@/app/components/ui/Button";
 
 export function DocumentSwitcher() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const {
+    inputRef: backupInputRef,
+    isExporting,
+    isImporting,
+    exportBackup,
+    importFile,
+    openImportPicker,
+  } = useDocumentBackup();
 
   const currentDocument = useDocumentStore((state) => state.currentDocument);
   const removeDocument = useDocumentStore((state) => state.removeDocument);
@@ -36,6 +51,15 @@ export function DocumentSwitcher() {
   const onNew = () => {
     closeCurrentDocument();
   };
+  const handleBackupChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    void importFile(file).then((ok) => {
+      if (ok) setOpen(false);
+    });
+  };
   useEffect(() => {
     if (!open) return;
 
@@ -48,7 +72,6 @@ export function DocumentSwitcher() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
-        triggerRef.current?.focus();
       }
     };
 
@@ -66,8 +89,8 @@ export function DocumentSwitcher() {
       ref={rootRef}
       className="relative flex min-w-0 max-w-full justify-center"
     >
-      <button
-        ref={triggerRef}
+      <Button
+        variant="outline"
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
@@ -82,7 +105,7 @@ export function DocumentSwitcher() {
             open ? "rotate-180" : ""
           }`}
         />
-      </button>
+      </Button>
 
       {open && (
         <div
@@ -116,20 +139,58 @@ export function DocumentSwitcher() {
           </ul>
 
           <div className="mt-1 border-t border-border/60 pt-1">
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 onNew();
                 setOpen(false);
               }}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-foreground/80 transition-colors hover:bg-secondary/60 hover:text-foreground"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-foreground/80 transition-colors hover:bg-secondary/60 hover:text-foreground"
             >
               <PlusIcon className="size-4 text-primary" />
               Cargar otro archivo
-            </button>
+            </Button>
+
+            <div className="mt-1 grid grid-cols-2 gap-1 border-t border-border/60 px-1 pb-1 pt-1.5">
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  void exportBackup();
+                }}
+                disabled={isExporting || isImporting}
+                className="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <DownloadIcon className="size-3.5 text-primary" />
+                {isExporting ? "Exportando..." : "Exportar copia"}
+              </Button>
+
+              <Button
+                variant="outline"
+                type="button"
+                onClick={openImportPicker}
+                disabled={isImporting || isExporting}
+                className="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <UploadIcon className="size-3.5 text-primary" />
+                {isImporting ? "Importando..." : "Importar copia"}
+              </Button>
+            </div>
           </div>
         </div>
       )}
+
+      <input
+        ref={backupInputRef}
+        type="file"
+        accept=".zip,application/zip"
+        aria-label="Elegir copia de seguridad"
+        tabIndex={-1}
+        className="sr-only"
+        onChange={handleBackupChange}
+      />
     </div>
   );
 }

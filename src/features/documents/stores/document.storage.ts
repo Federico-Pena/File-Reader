@@ -201,12 +201,13 @@ export async function saveDocument(
   meta: DocumentMetaData,
   pages: ExtractionPage[],
   assets: DocumentAsset[],
+  progress?: ReadingProgress,
 ): Promise<void> {
   const db = await openDatabase();
-  const transaction = db.transaction(
-    [STORE_DOCUMENTS, STORE_PAGES, STORE_ASSETS],
-    "readwrite",
-  );
+  const storeNames = progress
+    ? [STORE_DOCUMENTS, STORE_PAGES, STORE_ASSETS, STORE_PROGRESS]
+    : [STORE_DOCUMENTS, STORE_PAGES, STORE_ASSETS];
+  const transaction = db.transaction(storeNames, "readwrite");
   const done = transactionDone(transaction);
 
   transaction.objectStore(STORE_DOCUMENTS).put(meta);
@@ -219,6 +220,14 @@ export async function saveDocument(
   const assetStore = transaction.objectStore(STORE_ASSETS);
   for (const asset of assets) {
     assetStore.put({ ...asset, documentId: meta.id } satisfies StoredAsset);
+  }
+
+  if (progress) {
+    transaction.objectStore(STORE_PROGRESS).put({
+      documentId: meta.id,
+      pageNumber: progress.pageNumber,
+      wordIndex: progress.wordIndex,
+    } satisfies StoredProgress);
   }
 
   await done;

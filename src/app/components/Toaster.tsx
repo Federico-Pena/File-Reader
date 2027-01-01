@@ -23,6 +23,7 @@ export function Toaster() {
       position="bottom-center"
       offset={20}
       gap={10}
+      expand
       closeButton
       className="font-sans!"
       style={toasterStyle}

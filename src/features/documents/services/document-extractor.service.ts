@@ -51,6 +51,9 @@ export class DocumentExtractor {
         engine: "auto",
         layout: "geometry",
         maxPages: MAX_PAGES,
+        // Descarga todos los modelos antes de terminar para que el OCR
+        // completo quede disponible sin conexión en usos posteriores.
+        eager: true,
         logger: (message) => {
           const progress = toExtractionProgress(message);
           if (progress) onProgress?.(progress);
